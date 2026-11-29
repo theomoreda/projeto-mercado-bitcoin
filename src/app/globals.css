@@ -32,6 +32,8 @@
   --font-mono: var(--font-plex-mono), "IBM Plex Mono", ui-monospace, monospace;
 
   --content: 856px;
+  /* Coluna de respiro nas laterais (grid da página logada): cresce com a tela, nunca some. */
+  --gutter: clamp(24px, 8vw, 120px);
 
   font-family: var(--font-sans);
   color: var(--text);
@@ -46,6 +48,7 @@
 
 body {
   min-height: 100vh;
+  min-height: 100dvh;
   font-size: 1rem;
   line-height: 1.5;
 }
@@ -73,7 +76,10 @@ body {
 
 .app-header-inner {
   height: 72px;
-  padding: 0 48px;
+  /* Mesmo grid da página: o conteúdo do header fica alinhado à coluna central. */
+  max-width: calc(var(--content) + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: 0 var(--gutter);
   display: flex;
   align-items: center;
   gap: 40px;
@@ -124,59 +130,129 @@ body {
 }
 
 .network-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 12px;
-  border-radius: var(--radius-pill);
-  background: var(--brand-soft);
-  color: var(--brand-soft-text);
+  color: var(--muted);
   font-size: 0.8125rem;
-  font-weight: 500;
   white-space: nowrap;
 }
 
-.network-badge::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--brand);
-}
-
-.user {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 0.875rem;
+.account-menu {
+  position: relative;
 }
 
 .avatar {
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
+  border: 1px solid transparent;
   background: var(--brand-soft);
   color: var(--brand-soft-text);
   display: grid;
   place-items: center;
+  font: inherit;
   font-weight: 600;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   text-transform: uppercase;
+  cursor: pointer;
+}
+
+.avatar:hover,
+.avatar[aria-expanded="true"] {
+  border-color: var(--brand);
+}
+
+/* padding-top em vez de margem: o vão entre avatar e cartão continua "dentro" do hover. */
+.account-popover {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  padding-top: 8px;
+  z-index: 10;
+}
+
+.account-popover[hidden] {
+  display: none;
+}
+
+.account-card {
+  min-width: 240px;
+  max-width: 320px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 8px 24px rgb(29 35 39 / 0.12);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.account-email {
+  font-size: 0.9375rem;
+  word-break: break-all;
+}
+
+.account-logout {
+  margin-top: 12px;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  min-height: 36px;
+  padding: 6px 16px;
+  border: 1px solid var(--brand);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
 }
 
 /* ---------- Página ---------- */
 
 .page {
-  max-width: var(--content);
-  margin: 0 auto;
+  /* Grid de 3 colunas: respiro | conteúdo | respiro. As laterais têm no mínimo --gutter. */
+  display: grid;
+  grid-template-columns:
+    minmax(var(--gutter), 1fr)
+    minmax(0, var(--content))
+    minmax(var(--gutter), 1fr);
+  align-content: start;
+  row-gap: 24px;
   padding: 48px 0 64px;
+}
+
+.page > * {
+  grid-column: 2;
+}
+
+/* ---------- Rodapé ---------- */
+
+.app-shell {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.app-shell > .page {
+  flex: 1;
+}
+
+.app-footer {
+  padding: 16px var(--gutter) 24px;
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.app-footer a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.app-footer a:hover {
+  color: var(--text);
 }
 
 .page-narrow {
-  max-width: 640px;
+  --content: 640px;
 }
 
 .page-head {
@@ -194,6 +270,7 @@ body {
 
 .back {
   align-self: flex-start;
+  justify-self: start;
   background: none;
   border: none;
   font: inherit;
@@ -236,6 +313,29 @@ body {
 .card h2 {
   font-size: 1.125rem;
   font-weight: 600;
+}
+
+/*
+ * Card de destaque em laranja. Usa --brand-strong (#C2410C), não --brand: branco sobre ele
+ * dá 5,2:1 e passa no AA também no texto pequeno (sobre #E8550C seriam só 3,7:1).
+ */
+.card-brand {
+  background: var(--brand-strong);
+  border-color: var(--brand-strong);
+  color: #fff;
+}
+
+.card-brand h2 {
+  margin-bottom: 20px;
+}
+
+.card-brand .muted {
+  color: #fff;
+}
+
+.card-brand .steps .num {
+  background: #fff;
+  color: var(--brand-strong);
 }
 
 .card .card-label {
@@ -655,6 +755,13 @@ input[aria-invalid="true"] {
   color: var(--muted);
 }
 
+.summary dd,
+.review-list dd,
+.kv dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .summary dd {
   text-align: right;
   font-weight: 600;
@@ -845,8 +952,10 @@ details summary {
 
 .login-layout {
   min-height: 100vh;
+  min-height: 100dvh;
   display: grid;
-  grid-template-columns: 600px 1fr;
+  /* 600px no alvo de 1440; encolhe em telas médias para o formulário não ficar espremido. */
+  grid-template-columns: minmax(380px, 42%) 1fr;
 }
 
 .login-hero {
@@ -854,7 +963,7 @@ details summary {
   overflow: hidden;
   background: var(--brand);
   color: #fff;
-  padding: 64px 72px 48px;
+  padding: 64px clamp(32px, 5vw, 72px) 48px;
   display: flex;
   flex-direction: column;
 }
@@ -875,7 +984,7 @@ details summary {
 
 .login-hero h1 {
   /* Título grande: branco sobre #E8550C é texto grande (AA 3:1). */
-  font-size: 2.75rem;
+  font-size: clamp(2rem, 3.2vw, 2.75rem);
   line-height: 1.15;
   font-weight: 700;
   margin-bottom: 20px;
@@ -896,9 +1005,7 @@ details summary {
 
 .hexagon {
   position: absolute;
-  background: rgba(255, 255, 255, 0.12);
-  clip-path: polygon(25% 6.7%, 75% 6.7%, 100% 50%, 75% 93.3%, 25% 93.3%, 0 50%);
-  transform: rotate(90deg);
+  background: url("/hexagono.svg") center / contain no-repeat;
 }
 
 .login-main {
@@ -931,37 +1038,168 @@ details summary {
   color: var(--muted);
 }
 
-/* ---------- Telas menores (o alvo é 1440px; aqui só evita quebrar) ---------- */
+/* ---------- Telas menores (o alvo é 1440px; abaixo disso o layout se reorganiza) ---------- */
 
 @media (max-width: 960px) {
-  .app-header-inner {
-    padding: 0 16px;
-    gap: 16px;
-    height: auto;
-    min-height: 64px;
-    flex-wrap: wrap;
+  :root {
+    --gutter: 24px;
   }
 
-  .user span:last-child {
-    display: none;
+  /* Cabeçalho em duas linhas: marca + conta em cima, navegação embaixo. */
+  .app-header-inner {
+    height: auto;
+    min-height: 64px;
+    padding-top: 12px;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
+
+  .nav {
+    order: 3;
+    width: 100%;
+    gap: 24px;
+  }
+
+  .nav button {
+    padding: 8px 0 10px;
   }
 
   .page {
-    padding: 24px 16px 48px;
+    padding: 24px 0 48px;
   }
 
+  /* minmax(0, 1fr), não 1fr: deixa os filhos encolherem abaixo do min-content (sem rolagem lateral). */
   .grid-2,
   .grid-transfer,
   .steps,
   .login-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Login: o hero vira uma faixa compacta acima do formulário. */
+  .login-layout {
+    grid-template-rows: auto 1fr;
   }
 
   .login-hero {
-    padding: 32px 24px;
+    padding: 24px var(--gutter) 32px;
+  }
+
+  .login-hero .hero-copy {
+    margin: 32px 0 0;
   }
 
   .login-hero h1 {
     font-size: 2rem;
+    max-width: 560px;
+  }
+
+  .login-hero .slogan {
+    display: none;
+  }
+
+  .login-main {
+    padding: 56px var(--gutter) 40px;
+    place-items: start center;
+  }
+
+  .login-main .network-badge {
+    top: 20px;
+    right: var(--gutter);
+  }
+}
+
+@media (max-width: 600px) {
+  :root {
+    --gutter: 16px;
+  }
+
+  .brand {
+    font-size: 1rem;
+    gap: 8px;
+  }
+
+  .brand img {
+    width: 36px;
+    height: 36px;
+  }
+
+  .page {
+    row-gap: 16px;
+    padding: 20px 0 40px;
+  }
+
+  .page-head {
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .page-head h1 {
+    font-size: 1.5rem;
+  }
+
+  .page-head .btn {
+    width: 100%;
+  }
+
+  .card,
+  .center-card {
+    padding: 20px;
+  }
+
+  .balance {
+    font-size: 1.875rem;
+  }
+
+  .big-amount {
+    font-size: 2.25rem;
+  }
+
+  .center-card h1,
+  .login-card h2 {
+    font-size: 1.375rem;
+  }
+
+  /* Botões empilhados, a ação principal primeiro. */
+  .actions {
+    grid-template-columns: 1fr;
+  }
+
+  .actions .btn:not(.btn-secondary) {
+    order: -1;
+  }
+
+  .balances {
+    grid-template-columns: 1fr;
+  }
+
+  .alert {
+    flex-wrap: wrap;
+  }
+
+  .login-hero h1 {
+    font-size: 1.625rem;
+    margin-bottom: 12px;
+  }
+
+  .login-hero p {
+    font-size: 1rem;
+  }
+
+  .login-hero .hexagon {
+    transform: scale(0.6);
+    transform-origin: top right;
+  }
+
+  .login-card {
+    padding: 24px 20px;
+  }
+
+  .otp {
+    letter-spacing: 0.35em;
+  }
+
+  .account-card {
+    max-width: calc(100vw - 2 * var(--gutter));
   }
 }

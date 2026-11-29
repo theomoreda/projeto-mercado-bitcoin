@@ -8,8 +8,8 @@ export default function Home() {
   const { ready, authenticated } = useAuth();
   if (!ready)
     return (
-      <main className="page muted" role="status">
-        Carregando…
+      <main className="page" role="status">
+        <p className="muted">Carregando…</p>
       </main>
     );
   if (!authenticated) return <LoginForm />;

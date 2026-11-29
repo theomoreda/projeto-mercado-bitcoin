@@ -73,9 +73,9 @@ export function LoginForm() {
   return (
     <div className="login-layout">
       <section className="login-hero">
-        <Logo onBrand />
-        <div className="hexagon" style={{ width: 160, height: 180, top: 40, right: 0 }} />
-        <div className="hexagon" style={{ width: 300, height: 340, bottom: -40, right: -60 }} />
+        <Logo onBrand size={44} />
+        <div className="hexagon" aria-hidden="true" style={{ width: 160, height: 176, top: 40, right: 0 }} />
+        <div className="hexagon" aria-hidden="true" style={{ width: 300, height: 330, bottom: -40, right: -60 }} />
         <div className="hero-copy">
           <h1>Sua conta MB e sua wallet, conectadas.</h1>
           <p>Movimente Mock USDC entre a custódia do MB e uma wallet só sua, em poucos cliques.</p>

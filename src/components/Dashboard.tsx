@@ -209,10 +209,16 @@ export function Dashboard() {
   }
 
   return (
-    <>
+    <div className="app-shell">
       {header}
       <main className="page">{body}</main>
-    </>
+      <footer className="app-footer">
+        Desenvolvido por{" "}
+        <a href="https://www.inteliblockchain.org/" target="_blank" rel="noopener noreferrer">
+          Inteli Blockchain
+        </a>
+      </footer>
+    </div>
   );
 }
 
@@ -240,7 +246,7 @@ function Home({
     <>
       <div className="page-head">
         <div>
-          <h1>Olá, {name.charAt(0).toUpperCase() + name.slice(1)}</h1>
+          <h1>Olá, {name}</h1>
           <p className="muted">Esta é sua conta de demonstração no MB Wallet Bridge.</p>
         </div>
         {me.wallet && (
@@ -287,7 +293,7 @@ function Home({
           )}
         </section>
       )}
-      <section className="card" aria-labelledby="como-funciona">
+      <section className="card card-brand" aria-labelledby="como-funciona">
         <h2 id="como-funciona">Como funciona</h2>
         <ol className="steps">
           <li>

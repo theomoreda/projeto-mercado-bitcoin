@@ -1,23 +1,17 @@
-/** Logo MB (hexágono, a forma base da marca) + nome do produto. */
-export function Logo({ onBrand = false }: { onBrand?: boolean }) {
-  const fill = onBrand ? "#fff" : "var(--logo)";
-  const text = onBrand ? "var(--logo)" : "#fff";
+import Image from "next/image";
+
+/** Logo MB + nome do produto. `onBrand`: versão branca, para fundo laranja; `size` em px. */
+export function Logo({ onBrand = false, size = 32 }: { onBrand?: boolean; size?: number }) {
   return (
     <span className="brand">
-      <svg width="28" height="32" viewBox="0 0 32 36" aria-hidden="true" focusable="false">
-        <path d="M16 0 31.6 9v18L16 36 .4 27V9z" fill={fill} />
-        <text
-          x="16"
-          y="22.5"
-          textAnchor="middle"
-          fontSize="13"
-          fontWeight="700"
-          fill={text}
-          fontFamily="inherit"
-        >
-          mb
-        </text>
-      </svg>
+      <Image
+        src={onBrand ? "/logo-mb-branco.svg" : "/logo-mb.svg"}
+        alt=""
+        width={size}
+        height={size}
+        unoptimized
+        priority
+      />
       <span>
         <span className="sr-only">MB </span>Wallet Bridge
       </span>
@@ -27,5 +21,5 @@ export function Logo({ onBrand = false }: { onBrand?: boolean }) {
 
 /** Selo de rede, sempre visível (RNF-01): deixa claro que nada aqui é dinheiro real. */
 export function NetworkBadge() {
-  return <span className="network-badge">Rede de teste · Sepolia</span>;
+  return <span className="network-badge">Sepolia testnet</span>;
 }
