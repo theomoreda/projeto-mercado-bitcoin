@@ -48,7 +48,7 @@ Abra <http://localhost:3000> em janela anônima.
 | Sintoma | Causa provável | Ação |
 |---|---|---|
 | "Configuração pendente" | `NEXT_PUBLIC_PRIVY_APP_ID` vazio | Preencher `.env.local` e reiniciar `npm run dev` |
-| "Este e-mail não faz parte da demonstração" | E-mail fora de `DEMO_EMAILS` | Ajustar `DEMO_EMAILS` e reiniciar |
+| "Não foi possível identificar o e-mail desta conta" | Usuário Privy sem e-mail | Entrar com e-mail + código |
 | "Não foi possível concluir agora" na volta | Carteira sem Sepolia ETH | `cast send <carteira> --value 0.005ether …` |
 | "Não foi possível concluir agora" na ida | Tesouraria sem ETH ou sem Mock USDC | Abastecer ETH e rodar `npm run seed` |
 | "Processando…" por mais de 1 min | Sepolia lenta | Esperar; o status avança sozinho (após 10 min o tx é cancelado e estornado) |

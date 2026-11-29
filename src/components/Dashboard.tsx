@@ -71,7 +71,7 @@ export function Dashboard() {
     } catch (e) {
       setError(
         e instanceof ApiError && e.code === "acesso_restrito"
-          ? "Este e-mail não faz parte da demonstração."
+          ? "Não foi possível identificar o e-mail desta conta."
           : "Não foi possível carregar seus dados.",
       );
     } finally {

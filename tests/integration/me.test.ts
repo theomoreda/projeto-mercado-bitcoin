@@ -5,7 +5,7 @@ import { db, resetDb } from "./db.ts";
 import { makeDeps, req } from "./deps.ts";
 
 const deps = makeDeps({ demo: { email: "Demo@Inteli.edu.br" } });
-// "other" é um usuário Privy válido, mas fora de DEMO_EMAILS.
+// "other" é um usuário Privy válido, fora de DEMO_EMAILS: entra mesmo assim.
 const depsWithOutsider = {
   ...deps,
   verify: async (t: string) =>
@@ -24,11 +24,14 @@ describe("GET /api/me", () => {
     expect((await call("forged")).status).toBe(401);
   });
 
-  it("e-mail fora de DEMO_EMAILS → 403 acesso restrito, sem criar conta", async () => {
+  it("qualquer e-mail autenticado (fora de DEMO_EMAILS) cria a conta com o saldo inicial", async () => {
     const res = await call("tok-other");
-    expect(res.status).toBe(403);
-    expect(await res.json()).toEqual({ error: "acesso_restrito" });
-    expect(await db.select().from(accounts)).toHaveLength(0);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({
+      email: "x@y.com",
+      account: { availableCents: "100000", reservedCents: "0" },
+    });
+    expect(await db.select().from(accounts)).toHaveLength(1);
   });
 
   it("primeiro acesso cria a conta demo com o saldo inicial (e-mail sem diferenciar maiúsculas)", async () => {

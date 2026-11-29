@@ -65,7 +65,7 @@ Route Handlers (/api/*) ──► ledger (Postgres)      ◄── fonte de verd
 ### Contas e valores
 
 - **Tesouraria:** um EOA de servidor que detém o Mock USDC que lastreia o saldo custodial. Sua chave fica só em variável de ambiente do servidor.
-- **Conta de demonstração:** criada no primeiro login de um e-mail listado em `DEMO_EMAILS`, com `INITIAL_BALANCE` (padrão `1000.00`) disponível. E-mails fora da lista veem "acesso restrito à demonstração". A tesouraria precisa ter Mock USDC ≥ soma dos saldos iniciais (script de seed faz o mint).
+- **Conta de demonstração:** criada no primeiro login de qualquer e-mail que confirmar o código do Privy, com `INITIAL_BALANCE` (padrão `1000.00`) disponível. `DEMO_EMAILS` não restringe o acesso: só define quantas contas o seed lastreia. A tesouraria precisa ter Mock USDC ≥ soma dos saldos iniciais (script de seed faz o mint).
 - **Unidades (sem ponto flutuante — RNF-03):** ledger em **centavos** (`bigint`); token em **micro-unidades** (6 casas, `bigint`). `micro = centavos × 10⁴`. Entrada do usuário é string, **truncada** (nunca arredondada) para 2 casas e então validada. Aceita `,` ou `.` como separador decimal.
 - **Excedente:** crédito on-chain com mais de 2 casas entra inteiro: `centavos += floor(micro / 10⁴)`, `excess_micro += micro mod 10⁴`; quando `excess_micro ≥ 10⁴`, vira 1 centavo. A reconciliação fecha sem resíduo.
 
@@ -266,7 +266,7 @@ Sem credenciais por enquanto: as fases 1–3 avançam com Anvil; os passos em Se
 - Consulta à API pública do MB: meta complementar do TAP, só após o aceite.
 - Publicação online: complementar; V1 roda localmente no Demo Day.
 - Histórico completo de transferências: complementar; V1 mostra a operação atual.
-- Suporte integral a outros usuários: complementar; V1 aceita só `DEMO_EMAILS`.
+- Suporte integral a outros usuários: complementar; V1 aceita qualquer e-mail autenticado; o lastro da tesouraria cobre as contas de `DEMO_EMAILS`.
 - Patrocínio de gas / account abstraction: excluído pelo TAP; a wallet demo é pré-abastecida.
 - Worker/indexador dedicado: confirmação preguiçosa + varredura bastam para uma conta.
 - Ledger de partidas dobradas completo: `accounts` + `transfers` + `CHECK`/`UNIQUE` dão as garantias pedidas com menos peças.
