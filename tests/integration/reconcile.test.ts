@@ -6,6 +6,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { accounts } from "../../src/db/schema.ts";
 import { reconcile } from "../../src/lib/reconcile.ts";
 import { handleCreateTransfer, handleGetTransfer } from "../../src/lib/transfers.ts";
+import { handleMe } from "../../src/lib/me.ts";
 import { handleActivateWallet } from "../../src/lib/wallet.ts";
 import { KEYS, startChain, type TestChain } from "./anvil.ts";
 import { db, resetDb } from "./db.ts";
@@ -109,6 +110,22 @@ describe("reconcile", () => {
     const after = await reconcile(depsTwoEmails());
     expect(after.ok).toBe(true);
     expect(after.treasury?.diffMicro).toBe(0n);
+  });
+
+  it("login de e-mail fora de DEMO_EMAILS não cria saldo sem lastro: a tesouraria continua fechando", async () => {
+    const base = deps();
+    const withOutsider = {
+      ...base,
+      verify: async (t: string) =>
+        t === "tok-outsider"
+          ? { privyUserId: "did:privy:outsider", email: "fora@x.com" }
+          : base.verify(t),
+    };
+    expect((await handleMe(req("/api/me", "tok-outsider"), withOutsider)).status).toBe(200);
+    const r = await reconcile(base);
+    expect(r.accounts).toHaveLength(2);
+    expect(r.ok).toBe(true);
+    expect(r.treasury?.diffMicro).toBe(0n);
   });
 
   it("lastro faltando para o e-mail que ainda não entrou continua sendo alertado", async () => {
