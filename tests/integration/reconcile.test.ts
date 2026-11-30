@@ -4,8 +4,9 @@ import { promisify } from "node:util";
 import { erc20Abi } from "viem";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { accounts } from "../../src/db/schema.ts";
-import { reconcile } from "../../src/lib/reconcile.ts";
+import { reconcile, topUpTreasury } from "../../src/lib/reconcile.ts";
 import { handleCreateTransfer, handleGetTransfer } from "../../src/lib/transfers.ts";
+import { handleMe } from "../../src/lib/me.ts";
 import { handleActivateWallet } from "../../src/lib/wallet.ts";
 import { KEYS, startChain, type TestChain } from "./anvil.ts";
 import { db, resetDb } from "./db.ts";
@@ -111,6 +112,38 @@ describe("reconcile", () => {
     expect(after.treasury?.diffMicro).toBe(0n);
   });
 
+  it("login de e-mail fora de DEMO_EMAILS não cria saldo sem lastro: a tesouraria continua fechando", async () => {
+    const base = deps();
+    const withOutsider = {
+      ...base,
+      verify: async (t: string) =>
+        t === "tok-outsider"
+          ? { privyUserId: "did:privy:outsider", email: "fora@x.com" }
+          : base.verify(t),
+    };
+    expect((await handleMe(req("/api/me", "tok-outsider"), withOutsider)).status).toBe(200);
+    const r = await reconcile(base);
+    expect(r.accounts).toHaveLength(2);
+    expect(r.ok).toBe(true);
+    expect(r.treasury?.diffMicro).toBe(0n);
+  });
+
+  it("seed emite só o lastro que falta, descontando o que já foi para carteiras", async () => {
+    // "demo" já entrou e mandou 100,00 para a carteira; "other" ainda não entrou.
+    await poll(await toWallet("100"));
+    await c.mine(1);
+    // Tesouraria: 900,00 da conta demo. Falta o lastro de "other" (1.000,00), não 1.100,00.
+    expect(await topUpTreasury(depsTwoEmails())).toMatchObject({
+      mintedMicro: 1_000_000_000n,
+      expectedMicro: 1_900_000_000n,
+    });
+    const r = await reconcile(depsTwoEmails());
+    expect(r.ok).toBe(true);
+    expect(r.treasury?.onchainMicro).toBe(1_900_000_000n);
+    // Rodar de novo não emite nada.
+    expect((await topUpTreasury(depsTwoEmails())).mintedMicro).toBe(0n);
+  });
+
   it("lastro faltando para o e-mail que ainda não entrou continua sendo alertado", async () => {
     // Tesouraria só com o lastro de 1 conta, mas a demo tem 2 e-mails.
     const r = await reconcile(depsTwoEmails());
@@ -164,6 +197,10 @@ describe("reconcile", () => {
       TREASURY_PRIVATE_KEY: KEYS.treasury,
       NEXT_PUBLIC_TOKEN_ADDRESS: c.token,
       CONFIRMATIONS: "2",
+      // Fixos aqui: o script carrega .env.local, que não sobrescreve o que já está definido.
+      // Sem isso, o DEMO_EMAILS de desenvolvimento da máquina vaza para o teste.
+      DEMO_EMAILS: "demo@x.com",
+      INITIAL_BALANCE: "1000.00",
     };
     const run = promisify(execFile);
     const ok = await run("node", ["scripts/reconcile.ts"], { env });

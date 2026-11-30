@@ -9,7 +9,13 @@
 import { and, eq } from "drizzle-orm";
 import type { Address, Hex } from "viem";
 import { accounts, transfers, type Account } from "../db/schema.ts";
-import { findInboundTransfers, getTxStatus, tokenBalance, type ChainCtx } from "./chain.ts";
+import {
+  findInboundTransfers,
+  getTxStatus,
+  seedTreasury,
+  tokenBalance,
+  type ChainCtx,
+} from "./chain.ts";
 import type { AppDeps } from "./deps.ts";
 import { custodialMicro } from "./ledger.ts";
 import { centsToMicro } from "./money.ts";
@@ -91,6 +97,20 @@ export async function reconcile(deps: AppDeps, onlyAccountId?: string): Promise<
   }
   const ok = result.every((r) => r.diffMicro === 0n) && (treasury?.diffMicro ?? 0n) === 0n;
   return { ok, accounts: result, treasury };
+}
+
+/**
+ * Lastro da tesouraria para o `npm run seed`: emite só o que falta para o saldo on-chain
+ * chegar ao esperado da reconciliação. Um alvo fixo de DEMO_EMAILS × INITIAL_BALANCE
+ * emitiria demais depois que alguma conta já mandou saldo para a carteira.
+ */
+export async function topUpTreasury(
+  deps: AppDeps,
+): Promise<{ mintedMicro: bigint; expectedMicro: bigint }> {
+  const { treasury } = await reconcile(deps);
+  const expectedMicro = treasury!.expectedMicro; // reconcile sem conta específica sempre inclui a tesouraria
+  const mintedMicro = await seedTreasury(await deps.chain(), expectedMicro);
+  return { mintedMicro, expectedMicro };
 }
 
 async function settlePending(deps: AppDeps, chain: ChainCtx, a: Account) {
