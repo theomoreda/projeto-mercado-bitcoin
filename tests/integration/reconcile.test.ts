@@ -164,6 +164,10 @@ describe("reconcile", () => {
       TREASURY_PRIVATE_KEY: KEYS.treasury,
       NEXT_PUBLIC_TOKEN_ADDRESS: c.token,
       CONFIRMATIONS: "2",
+      // Fixos aqui: o script carrega .env.local, que não sobrescreve o que já está definido.
+      // Sem isso, o DEMO_EMAILS de desenvolvimento da máquina vaza para o teste.
+      DEMO_EMAILS: "demo@x.com",
+      INITIAL_BALANCE: "1000.00",
     };
     const run = promisify(execFile);
     const ok = await run("node", ["scripts/reconcile.ts"], { env });
