@@ -4,7 +4,7 @@ import { promisify } from "node:util";
 import { erc20Abi } from "viem";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { accounts } from "../../src/db/schema.ts";
-import { reconcile } from "../../src/lib/reconcile.ts";
+import { reconcile, topUpTreasury } from "../../src/lib/reconcile.ts";
 import { handleCreateTransfer, handleGetTransfer } from "../../src/lib/transfers.ts";
 import { handleMe } from "../../src/lib/me.ts";
 import { handleActivateWallet } from "../../src/lib/wallet.ts";
@@ -126,6 +126,22 @@ describe("reconcile", () => {
     expect(r.accounts).toHaveLength(2);
     expect(r.ok).toBe(true);
     expect(r.treasury?.diffMicro).toBe(0n);
+  });
+
+  it("seed emite só o lastro que falta, descontando o que já foi para carteiras", async () => {
+    // "demo" já entrou e mandou 100,00 para a carteira; "other" ainda não entrou.
+    await poll(await toWallet("100"));
+    await c.mine(1);
+    // Tesouraria: 900,00 da conta demo. Falta o lastro de "other" (1.000,00), não 1.100,00.
+    expect(await topUpTreasury(depsTwoEmails())).toMatchObject({
+      mintedMicro: 1_000_000_000n,
+      expectedMicro: 1_900_000_000n,
+    });
+    const r = await reconcile(depsTwoEmails());
+    expect(r.ok).toBe(true);
+    expect(r.treasury?.onchainMicro).toBe(1_900_000_000n);
+    // Rodar de novo não emite nada.
+    expect((await topUpTreasury(depsTwoEmails())).mintedMicro).toBe(0n);
   });
 
   it("lastro faltando para o e-mail que ainda não entrou continua sendo alertado", async () => {

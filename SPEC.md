@@ -161,7 +161,7 @@ forge test -vv
 forge script script/Deploy.s.sol --rpc-url "$SEPOLIA_RPC_URL" --private-key "$TREASURY_PRIVATE_KEY" --broadcast
 
 # Operação
-npm run seed                         # mint de Mock USDC para a tesouraria conforme DEMO_EMAILS × INITIAL_BALANCE
+npm run seed                         # mint de Mock USDC só do que falta para o lastro esperado pelo reconcile
 npm run reconcile                    # checa as invariantes; exit != 0 se houver diferença
 ```
 
