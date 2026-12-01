@@ -46,9 +46,9 @@ sequenceDiagram
     participant DB as Ledger
     participant N as Sepolia
     U->>A: POST {MB_TO_WALLET, valor, clientRequestId}
-    A->>DB: BEGIN; lock da tesouraria; reserva (available ≥ x)
+    A->>DB: BEGIN, lock da tesouraria, reserva (available ≥ x)
     A->>A: assina transfer (nonce = max(pending, maior nonce no banco + 1))
-    A->>DB: grava hash, nonce, raw_tx; COMMIT
+    A->>DB: grava hash, nonce e raw_tx, COMMIT
     A->>N: broadcast
     loop a cada 3 s
         U->>A: GET /api/transfers/:id → advance()
@@ -80,7 +80,7 @@ sequenceDiagram
 stateDiagram-v2
     [*] --> PROCESSANDO: reserva (ida) / tx visto (volta)
     PROCESSANDO --> CONFIRMADA: ≥ N confirmações
-    PROCESSANDO --> FALHOU: revertido / substituído / expirado (ida: estorno)
+    PROCESSANDO --> FALHOU: revertido / substituído / expirado (na ida, estorna)
 ```
 
 ## Reconciliação
