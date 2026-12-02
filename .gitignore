@@ -49,3 +49,16 @@ next-env.d.ts
 # Playwright
 /test-results/
 /playwright-report/
+
+# arquivos de ferramentas de IA e de contexto para agentes (não versionar)
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+.claude/
+.cursor/
+.cursorrules
+.github/copilot-instructions.md
+tasks/
+Guia_de_estudo*
+guia_arquitetura_de_referencia.png
+TAP_*.md

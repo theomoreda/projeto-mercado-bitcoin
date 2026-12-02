@@ -1,10 +1,10 @@
-# Spec: MB Wallet Bridge — V1
+# Especificação: MB Wallet Bridge V1
 
-> Fonte de verdade do escopo: `TAP_-_Inteli_Blockchain_e_Mercado_Bitcoin_-_MB_Wallet_Bridge.md`. O guia de estudo (`Guia_de_estudo_...md`) é referência de arquitetura; o que ele descreve além do TAP (KYC, Travel Rule, HD wallet, multi-rede, saque para terceiros, hot/cold) está fora deste V1.
+> O escopo segue o TAP do projeto (Inteli Blockchain × Mercado Bitcoin). O guia de estudo sobre depósito e saque em exchanges serviu de referência de arquitetura; o que ele descreve além do TAP (KYC, Travel Rule, HD wallet, multi-rede, saque para terceiros, hot/cold) está fora deste V1.
 >
-> Escopo único, sem capability map: é **uma** jornada (entrar → ativar → mover nos dois sentidos → reconciliar) cujos critérios de aceite não se verificam separadamente.
+> O V1 é **uma** jornada (entrar → ativar → mover nos dois sentidos → reconciliar), e os critérios de aceite são verificados juntos.
 
-## Objective
+## Objetivo
 
 Provar, em Sepolia e sem ativos reais, que um cliente de uma conta custodial (simulada) do MB consegue ganhar acesso on-chain **sem ferramentas externas nem conhecimento técnico**: entra com e-mail, ativa uma carteira pessoal com um clique e move Mock USDC entre a "Conta MB" e a "Minha carteira" com a mesma simplicidade de uma transferência entre contas num app de banco.
 
@@ -22,7 +22,7 @@ Provar, em Sepolia e sem ativos reais, que um cliente de uma conta custodial (si
 
 Nada de pop-up de assinatura, seed phrase, extensão, troca de rede ou menção a gas no fluxo principal. A wallet do Demo Day vem abastecida com Sepolia ETH de faucet (sem patrocínio de gas, conforme TAP).
 
-### User stories
+### Histórias de usuário
 
 1. Como cliente, entro com meu e-mail e um código, sem senha (RF-01).
 2. Como cliente, ativo minha carteira com um clique e vejo seu endereço (RF-02).
@@ -32,7 +32,7 @@ Nada de pop-up de assinatura, seed phrase, extensão, troca de rede ou menção 
 6. Como cliente, acompanho o estado da transferência e abro o comprovante (RF-07, RF-08).
 7. Como cliente, se a transferência falha, vejo que o valor voltou para a Conta MB (RF-10).
 
-## Tech Stack
+## Stack
 
 | Camada | Escolha | Por quê (enxuto) |
 |---|---|---|
@@ -41,7 +41,7 @@ Nada de pop-up de assinatura, seed phrase, extensão, troca de rede ou menção 
 | Blockchain | **viem**, Sepolia via RPC gerenciado (Alchemy ou equivalente) | Tipado, leve |
 | Banco | **PostgreSQL 16** (Docker Compose) + **Drizzle ORM / drizzle-kit** para schema e migrações | SQL explícito, restrições no banco |
 | Contrato | **Solidity + OpenZeppelin ERC20 + Foundry** (`MockUSDC`, 6 casas, `mint` só do owner) | Teste e deploy no mesmo toolchain; Anvil para testes locais |
-| Testes | **Vitest** (unit + integração com Postgres e Anvil), **forge test** | Ver Testing Strategy |
+| Testes | **Vitest** (unit + integração com Postgres e Anvil), **forge test** | Ver Estratégia de testes |
 | Runtime | Node.js 24 LTS, npm | Já instalados |
 
 Versões exatas ficam fixadas no `package.json`/`foundry.toml` no scaffold (lockfile commitado).
@@ -134,7 +134,7 @@ Diferença ≠ 0 fora de trânsito → saída com código de erro e mensagem.
 
 Textos em pt-BR, valores no formato `1.000,00 USDC`. Erros técnicos viram mensagens humanas (ex.: falta de ETH para taxa → "Não foi possível concluir agora. Tente novamente mais tarde." + detalhe técnico recolhido).
 
-## Commands
+## Comandos
 
 ```bash
 # Infra local
@@ -165,7 +165,7 @@ npm run seed                         # mint de Mock USDC só do que falta para o
 npm run reconcile                    # checa as invariantes; exit != 0 se houver diferença
 ```
 
-## Project Structure
+## Estrutura do projeto
 
 ```
 contracts/                 Foundry: src/MockUSDC.sol, test/, script/Deploy.s.sol
@@ -185,7 +185,7 @@ docker-compose.yml  .env.example  README.md  LICENSE (MIT)
 
 Testes unitários ficam ao lado do código (`*.test.ts`).
 
-## Code Style
+## Estilo de código
 
 TypeScript `strict`, ESLint padrão do Next.js + Prettier. Dinheiro é sempre `bigint` com unidade no nome; a fronteira com o usuário é string.
 
@@ -213,7 +213,7 @@ export const centsToMicro = (c: Cents): Micro => c * MICRO_PER_CENT;
 - Regras de saldo no banco (`CHECK`, `UNIQUE`, `UPDATE … WHERE`), não só na aplicação.
 - Commits em Conventional Commits.
 
-## Testing Strategy
+## Estratégia de testes
 
 | Nível | Ferramenta | O que prova |
 |---|---|---|
@@ -226,13 +226,13 @@ export const centsToMicro = (c: Cents): Micro => c * MICRO_PER_CENT;
 
 O Anvil é o substituto local da Sepolia nos testes automatizados. A Sepolia só é usada no roteiro manual e no Demo Day. Sem meta de cobertura numérica; a meta é cada invariante do ledger ter um teste que falharia se ela quebrasse.
 
-## Boundaries
+## Regras do projeto
 
-- **Always:** valores como `bigint` inteiros; reservar antes de enviar; creditar só após confirmação; mudança de estado via `UPDATE … WHERE status = 'PROCESSANDO'`; rodar `lint`, `typecheck` e testes antes de cada commit; manter jargão de blockchain fora da UI principal.
-- **Ask first:** adicionar dependência fora da Tech Stack; mudar o schema depois da primeira migração aplicada; mudar `CONFIRMATIONS`/janela padrão; criar repositório remoto, fazer push ou publicar online; qualquer coisa que gaste ETH da tesouraria fora dos scripts.
-- **Never:** mainnet, chaves ou fundos reais; commitar `.env*` (só `.env.example`); ponto flutuante no caminho de saldo; crédito otimista; enviar para endereço externo; exportar chave privada; usar APIs privadas do MB.
+- **Sempre:** valores como `bigint` inteiros; reservar antes de enviar; creditar só após confirmação; mudança de estado via `UPDATE … WHERE status = 'PROCESSANDO'`; `lint`, `typecheck` e testes verdes antes de cada commit; manter jargão de blockchain fora da UI principal.
+- **Só com acordo da equipe:** adicionar dependência fora da stack; mudar o schema depois da primeira migração aplicada; mudar `CONFIRMATIONS` ou a janela padrão; gastar ETH da tesouraria fora dos scripts.
+- **Nunca:** mainnet, chaves ou fundos reais; commitar `.env*` (só `.env.example`); ponto flutuante no caminho de saldo; crédito otimista; enviar para endereço externo; exportar chave privada; usar APIs privadas do MB.
 
-## Success Criteria
+## Critérios de aceite
 
 Aceite do TAP, verificável pelo roteiro `docs/DEMO.md` em Sepolia:
 
@@ -262,7 +262,7 @@ Escrito em 25/11/2026. As fases mantêm a ordem do TAP e são executadas comprim
 
 Sem credenciais por enquanto: as fases 1–3 avançam com Anvil; os passos em Sepolia rodam quando Privy, RPC e a tesouraria existirem (o README traz o passo a passo).
 
-## Out of Scope (Deferred)
+## Fora do escopo
 
 - Consulta à API pública do MB: meta complementar do TAP, só após o aceite.
 - Publicação online: complementar; V1 roda localmente no Demo Day.
@@ -273,9 +273,9 @@ Sem credenciais por enquanto: as fases 1–3 avançam com Anvil; os passos em Se
 - Ledger de partidas dobradas completo: `accounts` + `transfers` + `CHECK`/`UNIQUE` dão as garantias pedidas com menos peças.
 - KYC/KYT, Travel Rule, 2FA, limites, multi-rede, saque para terceiros, custódia hot/cold/HSM: excluídos pelo TAP; os próximos passos estão em `docs/STACK.md` e `docs/MERCADO.md`.
 
-## Open Questions
+## Questões em aberto (resolvidas)
 
-Todas resolvidas antes do aceite em Sepolia (26/11); mantidas como registro.
+Todas foram resolvidas antes do aceite em Sepolia (26/11) e ficam aqui como registro.
 
 1. **Credenciais (resolvida):** é preciso criar o app na Privy (App ID + secret, com login por e-mail e embedded wallets habilitados), uma chave de RPC Sepolia e uma chave de tesouraria abastecida com Sepolia ETH. Sem elas, só Anvil.
 2. **Saldo inicial da demo (resolvida):** `1.000,00 USDC`, configurável em `INITIAL_BALANCE`.
