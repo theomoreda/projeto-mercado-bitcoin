@@ -36,12 +36,13 @@ Abra <http://localhost:3000> em janela anônima.
 | 9 | Minha carteira → Conta MB, `40` → "Transferir" | Nenhum pop-up de assinatura; status até "concluída"; Conta MB 940,00 e carteira 60,00 | RF-05 |
 | 10 | Terminal: `npm run reconcile` | Conta: custodial + carteira = 1.000,00; tesouraria confere; "Tudo confere." | RNF-04 |
 
-## Perguntas prováveis
+## Comportamentos que o roteiro não exercita
 
-- **"E se a transferência falhar?"** O valor reservado volta para a Conta MB e a tela diz isso (RF-10). Isso é coberto por testes automatizados no Anvil (`outbound.test.ts`, `stuck.test.ts`), porque forçar uma falha na Sepolia ao vivo não é confiável.
-- **"E se clicar duas vezes?"** Cada envio tem um `clientRequestId` único no banco: só uma transferência é criada.
-- **"E se fechar a aba no meio da volta?"** A varredura de entradas credita o envio quando o painel for aberto de novo.
-- **"Quem guarda as chaves?"** Veja `SECURITY.md`: a tesouraria fica no servidor, e a carteira do usuário fica com a Privy.
+| Situação | O que acontece | Onde está coberto |
+|---|---|---|
+| A transferência falha on-chain | O valor reservado volta para a Conta MB e a tela informa isso (RF-10) | `outbound.test.ts`, `stuck.test.ts` (Anvil); forçar uma falha na Sepolia ao vivo não é confiável |
+| Duplo clique em "Transferir" | O `clientRequestId` é único no banco: só uma transferência é criada | `ledger.test.ts`, `outbound.test.ts` |
+| A aba é fechada no meio da volta | A varredura de entradas credita o envio quando o painel é aberto de novo | `scan.test.ts` |
 
 ## Se algo der errado
 

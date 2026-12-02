@@ -94,7 +94,7 @@ transfers
 1. `POST /api/transfers` `{ direction: 'MB_TO_WALLET', amount, clientRequestId }`.
 2. Valida (RF-06). Numa transação de banco, com lock consultivo da tesouraria:
    - `UPDATE accounts SET available -= x, reserved += x WHERE id = $1 AND available >= x` (0 linhas → saldo insuficiente; impede dois envios gastarem o mesmo saldo);
-   - assina a transação `transfer(wallet, micro)` com a chave da tesouraria (nonce = `pending` da tesouraria) e grava `PROCESSANDO` com `tx_hash`, `nonce`, `raw_tx`.
+   - assina a transação `transfer(wallet, micro)` com a chave da tesouraria (nonce = maior entre o `pending` da tesouraria e o maior nonce já gravado + 1) e grava `PROCESSANDO` com `tx_hash`, `nonce`, `raw_tx`.
    - **Reserva antes do envio; hash gravado antes do broadcast.** Se o processo cair depois do commit, o hash já existe e o `raw_tx` pode ser retransmitido.
 3. Commit → broadcast. Erro definitivo no broadcast → estorno + `FALHOU`.
 4. Confirmação (preguiçosa, sem worker): `GET /api/transfers/:id` chama `advance(transfer)`:
@@ -113,7 +113,7 @@ transfers
 
 ### Confirmação e rede
 
-- `CONFIRMATIONS` (padrão `2`) é configuração, não constante. Justificativa para o relatório: Sepolia `finalized` leva ~13 min, inviável no Demo Day; 2 blocos (~24 s) basta numa testnet sem valor. O risco de reorg raso é aceito e documentado em `docs/SECURITY.md`.
+- `CONFIRMATIONS` (padrão `2`) é configuração, não constante. Justificativa: Sepolia `finalized` leva ~13 min, inviável no Demo Day; 2 blocos (~24 s) basta numa testnet sem valor. O risco de reorg raso é aceito e documentado em `docs/SECURITY.md`.
 - Só Sepolia (RNF-01): a embedded wallet é configurada com Sepolia como única rede; se o `chainId` divergir, o app tenta trocar automaticamente e, se não conseguir, mostra aviso e bloqueia o envio.
 
 ### Reconciliação (RNF-04)
@@ -121,7 +121,7 @@ transfers
 `npm run reconcile` e `GET /api/reconciliation` (só a própria conta) mostram, em micro-unidades:
 
 - **Por conta (invariante da jornada):** `(available + reserved) × 10⁴ + excess + saldo on-chain da wallet = initial_micro`. Durante um wallet→MB já confirmado on-chain mas ainda não creditado, a diferença aparece como "em trânsito" e zera no próximo `advance`/varredura.
-- **Tesouraria:** `saldo on-chain da tesouraria = Σ custodial de todas as contas + entradas em trânsito`.
+- **Tesouraria:** `saldo on-chain da tesouraria = Σ custodial de todas as contas + entradas em trânsito − saídas em trânsito + INITIAL_BALANCE × e-mails de DEMO_EMAILS ainda sem conta`.
 
 Diferença ≠ 0 fora de trânsito → saída com código de erro e mensagem.
 
@@ -138,7 +138,7 @@ Textos em pt-BR, valores no formato `1.000,00 USDC`. Erros técnicos viram mensa
 
 ```bash
 # Infra local
-docker compose up -d db              # Postgres em localhost:5432
+docker compose up -d --wait db       # Postgres em 127.0.0.1:5433
 cp .env.example .env.local           # preencher Privy, RPC, chave da tesouraria, endereço do token
 
 # App
@@ -158,7 +158,7 @@ npm run test:integration             # vitest com Postgres (docker) + Anvil
 # Contrato (em contracts/)
 forge build
 forge test -vv
-forge script script/Deploy.s.sol --rpc-url "$SEPOLIA_RPC_URL" --private-key "$TREASURY_PRIVATE_KEY" --broadcast
+forge script script/Deploy.s.sol --rpc-url "$RPC_URL" --private-key "$TREASURY_PRIVATE_KEY" --broadcast --gas-estimate-multiplier 750
 
 # Operação
 npm run seed                         # mint de Mock USDC só do que falta para o lastro esperado pelo reconcile
@@ -179,7 +179,7 @@ src/lib/auth.ts            verificação do token Privy → conta
 src/db/                    schema Drizzle + migrações
 scripts/                   seed.ts, reconcile.ts
 tests/integration/         testes com Postgres + Anvil
-docs/                      ARCHITECTURE.md, SECURITY.md, DEMO.md (roteiro do Demo Day)
+docs/                      ARCHITECTURE.md, STACK.md, MERCADO.md, SECURITY.md, DEMO.md (roteiro do Demo Day)
 docker-compose.yml  .env.example  README.md  LICENSE (MIT)
 ```
 
@@ -209,7 +209,7 @@ export const centsToMicro = (c: Cents): Micro => c * MICRO_PER_CENT;
 ```
 
 - Nomes de domínio em inglês no código (`reserve`, `settle`, `refund`); textos de interface em pt-BR.
-- Nada de `number`/`parseFloat` no caminho de saldo; um lint (`no-restricted-syntax`) barra `parseFloat`/`Number(` em `src/lib/{money,ledger,transfers}.ts`.
+- Nada de `number`/`parseFloat` no caminho de saldo; o ESLint (`no-restricted-globals` e `no-restricted-properties`) barra `parseFloat`, `parseInt`, `Number` e `Math` em `src/lib/{money,ledger,transfers,reconcile}.ts`.
 - Regras de saldo no banco (`CHECK`, `UNIQUE`, `UPDATE … WHERE`), não só na aplicação.
 - Commits em Conventional Commits.
 
@@ -220,7 +220,8 @@ export const centsToMicro = (c: Cents): Micro => c * MICRO_PER_CENT;
 | Unit | Vitest | `money.ts`: truncamento (`1,239` → `1,23`), rejeições de RF-06, conversões, regra do excedente |
 | Integração — ledger | Vitest + Postgres real | **dois envios simultâneos com saldo para um só → só um passa**; mesmo `tx_hash` creditado duas vezes → uma vez; mesmo `clientRequestId` → um registro; estorno devolve exatamente uma vez; invariante da conta fecha após cada passo |
 | Integração — cadeia | Vitest + Anvil + MockUSDC implantado | MB→wallet confirma e baixa a reserva; tx revertido estorna; wallet→MB credita só após `CONFIRMATIONS`; varredura repetida não duplica; crédito com 6 casas fecha a reconciliação |
-| Contrato | forge test | 6 decimais, só owner faz `mint`, `transfer` padrão |
+| Contrato | forge test | 6 decimais, só owner faz `mint`, `transfer` padrão, eventos `Transfer`, fuzz de `mint`/`transfer` e o script de deploy (só Sepolia ou Anvil) |
+| Telas | Playwright (`e2e/`) | Jornada no navegador com login e API simulados, acessibilidade |
 | Aceite | Roteiro manual `docs/DEMO.md` em Sepolia | Critério de aceite do TAP de ponta a ponta |
 
 O Anvil é o substituto local da Sepolia nos testes automatizados. A Sepolia só é usada no roteiro manual e no Demo Day. Sem meta de cobertura numérica; a meta é cada invariante do ledger ter um teste que falharia se ela quebrasse.
@@ -245,11 +246,11 @@ Aceite do TAP, verificável pelo roteiro `docs/DEMO.md` em Sepolia:
 - [x] Ao final, `npm run reconcile` sai com código 0: soma dos saldos = saldo inicial. — ✅ Sepolia, 26/11: conta 940,00 + 60,00 = 1.000,00; tesouraria 940,00 = esperado
 - [x] Reenviar o mesmo hash/recarregar a página/revarrer blocos não altera o ledger (teste de integração). — ✅ testes de integração
 - [x] Nenhuma tela do fluxo principal exige instalar extensão, trocar rede ou aprovar pop-up de assinatura (RNF-05). — ✅ Sepolia, 26/11: volta assinada sem pop-up
-- [x] O projeto sobe em outra máquina seguindo só o README + `.env.example` + script de deploy (RNF-07); licença MIT e docs de arquitetura e segurança presentes (RNF-08). — ✅ clone limpo seguindo o README (26/11); repositório público pendente
+- [x] O projeto sobe em outra máquina seguindo só o README + `.env.example` + script de deploy (RNF-07); licença MIT e docs de arquitetura e segurança presentes (RNF-08). — ✅ clone limpo seguindo o README (26/11); repositório público
 
 ## Cronograma (semanas do TAP como fases; prazo real)
 
-Hoje é 25/11/2026. As fases mantêm a ordem do TAP e são executadas comprimidas até o **congelamento em 27/11, 23h59**.
+Escrito em 25/11/2026. As fases mantêm a ordem do TAP e são executadas comprimidas até o **congelamento em 27/11, 23h59**.
 
 | Fase | Conteúdo (TAP) | Entrega verificável |
 |---|---|---|
@@ -270,11 +271,13 @@ Sem credenciais por enquanto: as fases 1–3 avançam com Anvil; os passos em Se
 - Patrocínio de gas / account abstraction: excluído pelo TAP; a wallet demo é pré-abastecida.
 - Worker/indexador dedicado: confirmação preguiçosa + varredura bastam para uma conta.
 - Ledger de partidas dobradas completo: `accounts` + `transfers` + `CHECK`/`UNIQUE` dão as garantias pedidas com menos peças.
-- KYC/KYT, Travel Rule, 2FA, limites, multi-rede, saque para terceiros, custódia hot/cold/HSM: excluídos pelo TAP; citados no relatório como próximos passos com base no guia.
+- KYC/KYT, Travel Rule, 2FA, limites, multi-rede, saque para terceiros, custódia hot/cold/HSM: excluídos pelo TAP; os próximos passos estão em `docs/STACK.md` e `docs/MERCADO.md`.
 
 ## Open Questions
 
-1. **Credenciais:** é preciso criar o app na Privy (App ID + secret, com login por e-mail e embedded wallets habilitados), uma chave de RPC Sepolia e uma chave de tesouraria abastecida com Sepolia ETH. Sem elas, só Anvil.
-2. **Saldo inicial da demo:** `1.000,00 USDC` serve?
-3. **RF-09** está vazio no TAP. Assumo que não existe; me corrija se houver um requisito faltando.
-4. ~~UI de assinatura da Privy~~ **Resolvida no plano:** a documentação confirma `uiOptions.showWalletUIs: false` por chamada, `supportedChains: [sepolia]` e `createWallet()` manual (obrigatório com login headless). Ainda falta prova prática do envio de ERC-20 via campo `data` no SDK React; isso está na Tarefa 10 do plano, como risco.
+Todas resolvidas antes do aceite em Sepolia (26/11); mantidas como registro.
+
+1. **Credenciais (resolvida):** é preciso criar o app na Privy (App ID + secret, com login por e-mail e embedded wallets habilitados), uma chave de RPC Sepolia e uma chave de tesouraria abastecida com Sepolia ETH. Sem elas, só Anvil.
+2. **Saldo inicial da demo (resolvida):** `1.000,00 USDC`, configurável em `INITIAL_BALANCE`.
+3. **RF-09** está vazio no TAP. Premissa mantida: o requisito não existe.
+4. ~~UI de assinatura da Privy~~ **Resolvida no plano:** a documentação confirma `uiOptions.showWalletUIs: false` por chamada, `supportedChains: [sepolia]` e `createWallet()` manual (obrigatório com login headless). A prova prática veio no aceite em Sepolia (26/11): a volta foi assinada sem pop-up.

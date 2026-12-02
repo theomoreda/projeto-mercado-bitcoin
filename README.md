@@ -6,6 +6,8 @@ Prova de conceito acadêmica (Inteli Blockchain × Mercado Bitcoin): uma conta c
 
 - Escopo e regras: [`SPEC.md`](SPEC.md)
 - Arquitetura e decisões: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
+- Stack e justificativas: [`docs/STACK.md`](docs/STACK.md)
+- Mercado e regulação: [`docs/MERCADO.md`](docs/MERCADO.md)
 - Segurança: [`docs/SECURITY.md`](docs/SECURITY.md)
 - Roteiro do Demo Day: [`docs/DEMO.md`](docs/DEMO.md)
 
@@ -18,7 +20,7 @@ Prova de conceito acadêmica (Inteli Blockchain × Mercado Bitcoin): uma conta c
 ## Instalação
 
 ```bash
-git clone --recurse-submodules <url-do-repositório>
+git clone --recurse-submodules https://github.com/theomoreda/projeto-mercado-bitcoin.git
 cd projeto-mercado-bitcoin
 # se clonou sem --recurse-submodules:
 git submodule update --init --recursive
@@ -53,6 +55,8 @@ Tudo é de testnet e gratuito. Os valores vão em `.env.local`, que nunca é com
    npm run seed        # tesouraria fica com o lastro esperado: saldos das contas + DEMO_EMAILS sem conta × INITIAL_BALANCE
    ```
 
+`DATABASE_URL` já vem certo no `.env.example` para o Postgres do Docker Compose, e `NEXT_PUBLIC_EXPLORER_URL` aponta para o Etherscan da Sepolia.
+
 Variáveis opcionais (padrões em `.env.example`): `INITIAL_BALANCE`, `CONFIRMATIONS`, `OBSERVATION_WINDOW_MIN`, `SCAN_CHUNK_BLOCKS` (reduza se o RPC recusar faixas grandes de `eth_getLogs`).
 
 ## Executar
@@ -82,6 +86,7 @@ npm test                            # unitários (src/**/*.test.ts)
 npm test -- src/lib/money.test.ts   # um arquivo; -t "nome" para um teste
 npm run test:integration            # Postgres real + Anvil local (sobem sozinhos; exige docker compose up -d db)
 (cd contracts && forge test -vv)    # contrato
+npm run test:e2e                    # telas no navegador (Playwright, sem rede; na primeira vez: npx playwright install chromium)
 npm run build
 ```
 
