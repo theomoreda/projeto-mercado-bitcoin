@@ -35,12 +35,15 @@ Projeto acadêmico em testnet. **Não é seguro para produção**, e não deve r
 
 Para provar isso a um auditor: o código não contém chaves, o histórico do git não tem `.env.local`, e a chave da tesouraria é usada só em `chain.ts`.
 
+As perguntas 2, 3 e 8 do guia (omnibus ou segregada, fração na hot wallet e Travel Rule) e a comparação com a prática de mercado e com a Res. BCB 520 estão em [`MERCADO.md`](MERCADO.md).
+
 ## O que esta PoC não faz (e um sistema real faria)
 
 - **Custódia da tesouraria:** aqui é uma chave em variável de ambiente numa carteira hot única. Em produção: assinatura isolada (HSM, MPC ou multisig), separação hot/warm/cold e quórum para movimentar a cold.
-- **Compliance:** sem KYC, KYT (screening de endereço), Travel Rule, limites, 2FA ou revisão manual (fora do escopo do TAP). As obrigações de prestadoras de serviços de ativos virtuais no Brasil devem ser verificadas na regulamentação vigente do Banco Central, citando a norma, sem supor valores.
+- **Compliance:** sem KYC, KYT (screening de endereço), Travel Rule, limites, 2FA ou revisão manual (fora do escopo do TAP). As obrigações das prestadoras no Brasil estão nas Resoluções BCB 519, 520 e 521/2025; o resumo do que se aplica a este projeto está em [`MERCADO.md`](MERCADO.md).
 - **Reorgs profundos:** com 2 confirmações, um reorg maior que isso não é tratado.
 - **Disponibilidade:** sem fila nem worker. Uma transferência só avança quando alguém consulta o status ou a reconciliação roda.
+- **Anti-abuso:** a API não limita a taxa de chamadas nem de criação de contas; a única barreira é a verificação de e-mail da Privy.
 - **Taxas:** a carteira demo precisa de Sepolia ETH para pagar a taxa do envio de volta (sem patrocínio de gas, conforme o TAP).
 
 ## Riscos aceitos no refinamento
@@ -51,6 +54,7 @@ Comportamentos decididos conscientemente durante a revisão final (novembro de 2
 |---|---|---|
 | Um depósito que expirou como `FALHOU` (sem recibo na janela de observação) ainda é creditado se o tx minerar depois | A alternativa é o usuário perder o valor que já saiu da carteira dele | O valor vem do evento `Transfer`; o `tx_hash` é único, então o crédito acontece uma única vez (`inbound.test.ts`) |
 | A varredura de entradas relê a mesma janela de blocos enquanto houver um depósito sem recibo ou sem confirmações | Evita pular um depósito quando o nó está atrasado; o custo é uma chamada extra de RPC | O marcador só avança depois de resolver todos os depósitos da janela; a releitura não duplica crédito (`scan.test.ts`) |
+| Qualquer e-mail verificado pela Privy cria conta, com saldo 0 | A demonstração não depende de lista prévia: qualquer pessoa pode experimentar com o próprio e-mail | Só `DEMO_EMAILS` recebem saldo e lastro, e uma conta sem saldo não consegue movimentar fundos da tesouraria. A API não tem limitação de taxa, então contas podem ser criadas em volume (linhas em `accounts`) |
 | O lastro de um e-mail de `DEMO_EMAILS` que nunca entrou fica parado na tesouraria | A conta só nasce no primeiro login; sem isso o `reconcile` acusaria uma diferença falsa | O `reconcile` espera exatamente o saldo inicial por e-mail sem conta; falta ou sobra de fundos continua sendo alertada (`reconcile.test.ts`) |
 | Se o RPC cair durante a consulta de status, a resposta traz o estado atual (por exemplo, "Processando") em vez de erro | A consulta é repetida pelo cliente; um erro 500 só assustaria o usuário | Nenhuma transição do ledger acontece fora do `advance`; a falha é registrada no servidor (`routes.test.ts`) |
 | O `clientRequestId` é gerado pelo cliente, e usar o de outra conta devolve 409 | Revela apenas que aquele id está em uso, sem dados da outra conta | O id é único e escopado por conta; a repetição legítima devolve o pedido original (`outbound.test.ts`) |
