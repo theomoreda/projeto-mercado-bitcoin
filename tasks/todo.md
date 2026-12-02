@@ -53,7 +53,7 @@ Toda tarefa só conta como feita com `npm run lint && npm run typecheck && npm t
 ### [x] Tarefa 5: Login por e-mail e conta de demonstração
 **Descrição:** `PrivyProvider` (`defaultChain`/`supportedChains` = Sepolia, sem criação automática de wallet); tela "Entrar" headless (e-mail → código) com `useLoginWithEmail`; `auth.ts` validando o Bearer token com `@privy-io/node`; `GET /api/me`, que cria a conta no primeiro acesso de um e-mail de `DEMO_EMAILS` com `INITIAL_BALANCE` e devolve os saldos; painel com o card "Conta MB".
 **Aceite:**
-- [ ] Sem token ou com token inválido → 401; e-mail fora de `DEMO_EMAILS` → "acesso restrito à demonstração"
+- [ ] Sem token ou com token inválido → 401; e-mail fora de `DEMO_EMAILS` → "acesso restrito à demonstração" *(substituído depois do freeze: qualquer e-mail verificado entra, e só `DEMO_EMAILS` recebem saldo; ver SPEC › Contas e valores)*
 - [ ] Primeiro acesso cria a conta uma vez só (dois `GET /api/me` concorrentes não duplicam)
 - [ ] Painel mostra "Conta MB · 1.000,00 USDC" (verificação manual quando houver credenciais Privy)
 **Verificação:** `npm run test:integration -- tests/integration/me.test.ts` (verificador Privy injetado/mocado); manual em `npm run dev`
@@ -74,7 +74,7 @@ Toda tarefa só conta como feita com `npm run lint && npm run typecheck && npm t
 **Aceite:**
 - [ ] O hash calculado antes do broadcast é igual ao hash do recibo
 - [ ] Retransmitir o mesmo `rawTx` não gera um segundo tx
-- [ ] `npm run seed` deixa a tesouraria com `DEMO_EMAILS × INITIAL_BALANCE`
+- [ ] `npm run seed` deixa a tesouraria com `DEMO_EMAILS × INITIAL_BALANCE` *(hoje o seed é incremental: emite só o que falta para o esperado da reconciliação)*
 **Verificação:** `npm run test:integration -- tests/integration/chain.test.ts`
 **Dependências:** 3
 **Arquivos:** `src/lib/chain.ts`, `tests/integration/anvil.ts`, `tests/integration/chain.test.ts`, `scripts/seed.ts`
