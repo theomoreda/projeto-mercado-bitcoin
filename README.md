@@ -11,6 +11,8 @@ Prova de conceito acadêmica (Inteli Blockchain × Mercado Bitcoin): uma conta c
 - Segurança: [`docs/SECURITY.md`](docs/SECURITY.md)
 - Roteiro do Demo Day: [`docs/DEMO.md`](docs/DEMO.md)
 
+**Por: Ana Campos, José Maia e Théo Morêda (Grupo 1)**
+
 ## Pré-requisitos
 
 - Node.js ≥ 22 e npm
